@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>OM KANDA | PIXEL MOUNTAIN | VVIP</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Orbitron:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      transition: all 0.3s ease;
+      overflow-x: hidden;
+      position: relative;
+      background: #0a0f1a;
+    }
+
+    /* CANVAS PIXEL GUNUNG - DI LAYAR UTAMA */
+    #pixelCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* Overlay gelap agar teks terbaca */
+    .dark-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.55);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* LOADING SCREEN */
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, #0a0a0f, #000000);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1.5rem;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .loading-spinner {
+      width: 70px;
+      height: 70px;
+      border: 5px solid rgba(212, 175, 55, 0.2);
+      border-top: 5px solid #e4bc6e;
+      border-right: 5px solid #ff66cc;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      box-shadow: 0 0 20px rgba(212,175,55,0.5);
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: #e4bc6e;
+      font-size: 0.8rem;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; text-shadow: 0 0 5px gold; }
+      50% { opacity: 1; text-shadow: 0 0 20px gold; }
+    }
+
+    /* Theme neon effects */
+    body.theme-gold .glass-card { border-color: rgba(255, 215, 0, 0.8); box-shadow: 0 0 30px rgba(255, 215, 0, 0.3); }
+    body.theme-cyan .glass-card { border-color: rgba(0, 255, 255, 0.8); box-shadow: 0 0 30px rgba(0, 255, 255, 0.3); }
+    body.theme-pink .glass-card { border-color: rgba(255, 20, 147, 0.8); box-shadow: 0 0 30px rgba(255, 20, 147, 0.3); }
+
+    .glass-card {
+      background: rgba(10, 10, 15, 0.7);
+      backdrop-filter: blur(14px);
+      border-radius: 48px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      transition: all 0.3s;
+      border-width: 2px;
+      border-style: solid;
+      border-color: rgba(255,215,0,0.5);
+      position: relative;
+      z-index: 10;
+    }
+
+    .neon-text {
+      font-family: 'Orbitron', monospace;
+      font-weight: 800;
+      letter-spacing: 2px;
+      animation: flicker 2s infinite alternate;
+    }
+
+    @keyframes flicker {
+      0% { text-shadow: 0 0 2px currentColor; opacity: 0.9; }
+      100% { text-shadow: 0 0 15px currentColor, 0 0 5px currentColor; opacity: 1; }
+    }
+
+    h1 {
+      font-size: 3.5rem;
+      background: linear-gradient(135deg, #fff, #f0b27a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 2rem;
+    }
+
+    /* Tombol pilihan */
+    .button-group {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1rem 0;
+      position: relative;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .theme-btn, .info-btn {
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      border: none;
+      font-family: monospace;
+    }
+    .theme-gold-btn { background: #ffcc44; color: black; box-shadow: 0 0 10px #ffcc44; }
+    .theme-cyan-btn { background: #0ff; color: black; box-shadow: 0 0 10px #0ff; }
+    .theme-pink-btn { background: #ff1493; color: white; box-shadow: 0 0 10px #ff1493; }
+    .info-btn { background: #2c2c54; color: white; border: 1px solid gold; }
+    .info-btn:hover { transform: scale(1.05); background: #1e1e3a; box-shadow: 0 0 15px gold; }
+
+    .premium-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.7);
+      border-radius: 60px;
+      padding: 0.9rem 1.5rem;
+      text-decoration: none;
+      transition: 0.2s;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    body.theme-gold .premium-btn:hover { border-color: #ffcc44; box-shadow: 0 0 15px rgba(255,204,68,0.5); transform: scale(1.01);}
+    body.theme-cyan .premium-btn:hover { border-color: #0ff; box-shadow: 0 0 15px rgba(0,255,255,0.5); transform: scale(1.01);}
+    body.theme-pink .premium-btn:hover { border-color: #ff1493; box-shadow: 0 0 15px rgba(255,20,147,0.5); transform: scale(1.01);}
+
+    .btn-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .btn-left i { font-size: 2rem; width: 45px; color: white; }
+    .btn-text h3 { font-size: 1.2rem; font-weight: 600; color: white; }
+    .btn-text p { font-size: 0.7rem; opacity: 0.8; color: #ddd; }
+
+    .music-player {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(10px);
+      padding: 0.7rem 1.2rem;
+      border-radius: 50px;
+      z-index: 99;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid gold;
+      font-weight: bold;
+      color: white;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      position: relative;
+      z-index: 10;
+    }
+
+    .section-title {
+      font-size: 1.8rem;
+      margin: 1rem 0 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-left: 5px solid currentColor;
+      padding-left: 20px;
+      color: white;
+    }
+
+    .warning {
+      background: rgba(0,0,0,0.65);
+      padding: 0.8rem;
+      border-radius: 50px;
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: #ffcc88;
+    }
+
+    .info-card {
+      flex:1; 
+      background: rgba(0,0,0,0.55); 
+      border-radius: 2rem; 
+      padding: 1rem; 
+      backdrop-filter: blur(4px);
+      color: white;
+      text-align: center;
+    }
+
+    /* MODAL INFO */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      z-index: 200;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: linear-gradient(135deg, #1a1a2e, #0a0a1a);
+      border-radius: 30px;
+      padding: 2rem;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+      border: 2px solid gold;
+      animation: modalPop 0.3s ease;
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-content h3 {
+      color: gold;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    .modal-content p {
+      color: white;
+      margin: 0.5rem 0;
+      line-height: 1.5;
+    }
+    .close-modal {
+      margin-top: 1.5rem;
+      padding: 0.5rem 1.5rem;
+      background: gold;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .autoplay-hint {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      background: rgba(0,0,0,0.6);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 10px;
+      color: #ffcc44;
+      z-index: 99;
+      pointer-events: none;
+    }
+
+    @media (max-width: 650px) {
+      h1 { font-size: 1.2rem; }
+      .section-title { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body class="theme-gold">
+  <canvas id="pixelCanvas"></canvas>
+  <div class="dark-overlay"></div>
+  
+  <!-- LOADING SCREEN -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text"><i class="fas fa-crown"></i> OM KANDA VVIP <i class="fas fa-crown"></i></div>
+    <div class="loading-text" style="font-size: 0.7rem;">LOADING PIXEL MOUNTAIN...</div>
+  </div>
+
+  <div class="container" id="mainContent" style="opacity: 0;">
+    <div style="text-align: center; margin-bottom: 1rem;">
+      <div class="neon-text" style="font-size: 0.7rem; color: #ffcc44;"><i class="fas fa-crown"></i> VVIP ACCESS • PIXEL LEGEND</div>
+      <h1>OM KANDA 🔥⚔️</h1>
+      <div style="font-size: 0.8rem; margin-top: 0.3rem; color: #e0e0e0;">REGION JAWA TENGAH | MASTER STOK & JAPOST</div>
+    </div>
+
+    <!-- Tombol Pilihan -->
+    <div class="button-group">
+      <button class="theme-btn theme-gold-btn" id="goldTheme">✨ GOLD NEON</button>
+      <button class="theme-btn theme-cyan-btn" id="cyanTheme">🌀 CYBER NEON</button>
+      <button class="theme-btn theme-pink-btn" id="pinkTheme">🌸 PINK NEON</button>
+      <button class="info-btn" id="infoModalBtn"><i class="fas fa-info-circle"></i> ℹ️ INFO</button>
+    </div>
+
+    <div class="glass-card">
+      <div class="section-title"><i class="fab fa-whatsapp"></i> WHATSAPP GROUP</div>
+      <a href="https://chat.whatsapp.com/Co1fotSXTU3EFsinQe0RiG?mode=gi_t" target="_blank" class="premium-btn">
+        <div class="btn-left"><i class="fab fa-whatsapp"></i><div class="btn-text"><h3>JOIN GRUP STOK / JAPOST</h3><p>Official grup OM KANDA</p></div></div>
+        <div class="arrow"><i class="fas fa-chevron-right"></i></div>
+      </a>
+
+      <div class="section-title"><i class="fas fa-phone-alt"></i> KONTAK RESMI</div>
+      <a href="https://wa.me/62895406685483?text=Halo%20OM%20KANDA" target="_blank" class="premium-btn">
+        <div class="btn-left"><i class="fab fa-whatsapp"></i><div class="btn-text"><h3>📞 NOMOR REAL OM KANDA</h3><p>0895-4066-85483 (Klik chat)</p></div></div>
+        <div class="arrow"><i class="fas fa-external-link-alt"></i></div>
+      </a>
+      <div class="warning"><i class="fas fa-skull-crosswalk"></i> PERINGATAN: SELAIN NOMOR DI ATAS ADALAH CLONE / PALSU</div>
+
+      <div class="section-title"><i class="fab fa-instagram"></i> INSTAGRAM</div>
+      <a href="https://www.instagram.com/omkandajb?igsh=MW12dDh6YzA5eDdiag==" target="_blank" class="premium-btn">
+        <div class="btn-left"><i class="fab fa-instagram"></i><div class="btn-text"><h3>@omkandajb</h3><p>Follow sekarang 🔥</p></div></div>
+        <div class="arrow"><i class="fas fa-arrow-right"></i></div>
+      </a>
+
+      <div class="section-title"><i class="fab fa-tiktok"></i> TIKTOK RESMI</div>
+      <a href="https://www.tiktok.com/@teamskylerz01" target="_blank" class="premium-btn">
+        <div class="btn-left"><i class="fab fa-tiktok"></i><div class="btn-text"><h3>@teamskylerz01</h3><p>Real TikTok · Follow & like</p></div></div>
+        <div class="arrow"><i class="fas fa-music"></i></div>
+      </a>
+
+      <div class="warning" style="margin-top: 1.5rem; background: linear-gradient(135deg, #1a1a2e, #0a0a1a);">
+        <i class="fas fa-fire"></i> 🔥 JOIN GRUP DI ATAS UNTUK UPDATE STOK & JAPOST 🔥 <i class="fas fa-gem"></i>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem;">
+      <div class="info-card">
+        <i class="fas fa-dragon" style="font-size: 2rem; color: #ffcc44;"></i>
+        <h3>⚔️ LEGION JATENG</h3>
+        <p>Komandan stok terpercaya, jaringan japost eksklusif.</p>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-gem" style="font-size: 2rem; color: #ff66cc;"></i>
+        <h3>💎 100% REAL</h3>
+        <p>Hanya tautan di halaman ini yang asli. Waspada clone!</p>
+      </div>
+    </div>
+    <div class="warning" style="margin-top: 2rem; text-align: center;">© OM KANDA · REGION JATENG · PIXEL MOUNTAIN VVIP</div>
+  </div>
+
+  <!-- MODAL INFO -->
+  <div class="modal" id="infoModal">
+    <div class="modal-content">
+      <h3><i class="fas fa-crown"></i> OM KANDA</h3>
+      <p><strong>🔥 Region:</strong> JAWA TENGAH</p>
+      <p><strong>⚔️ Status:</strong> Master Stok & Japost</p>
+      <p><strong>📞 Nomor Real:</strong> 0895-4066-85483</p>
+      <p><strong>⚠️ Peringatan:</strong> Selain nomor di atas adalah CLONE</p>
+      <p><strong>🌐 Grup WA:</strong> Tersedia di atas</p>
+      <p><strong>📱 Instagram:</strong> @omkandajb</p>
+      <p><strong>🎵 TikTok:</strong> @teamskylerz01</p>
+      <button class="close-modal" id="closeModal">TUTUP</button>
+    </div>
+  </div>
+
+  <div class="music-player" id="musicToggle">
+    <i class="fas fa-music" id="musicIcon" style="color: gold;"></i>
+    <span id="musicStatus">Music Ready</span>
+  </div>
+  <div class="autoplay-hint"><i class="fas fa-tap"></i> Klik di mana saja → musik & efek</div>
+
+  <script>
+    // === PIXEL GUNUNG CANVAS ===
+    const canvas = document.getElementById('pixelCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      drawPixelMountain();
+    }
+    
+    function drawPixelMountain() {
+      const w = canvas.width;
+      const h = canvas.height;
+      
+      // Sky gradient (pixel style)
+      const grad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      grad.addColorStop(0, '#1a0a2e');
+      grad.addColorStop(0.5, '#2d1b4e');
+      grad.addColorStop(1, '#4a2c6e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      
+      // Pixel stars
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 150; i++) {
+        if (Math.random() > 0.98) {
+          ctx.fillRect(Math.random() * w, Math.random() * h * 0.5, 2, 2);
+        }
+      }
+      
+      // Pixel moon
+      ctx.fillStyle = '#f0e68c';
+      for (let i = 0; i < 30; i++) {
+        ctx.fillRect(w - 100 + (i % 5) * 4, 60 + Math.floor(i / 5) * 4, 3, 3);
+      }
+      
+      // Function to draw pixelated mountain
+      function drawMountain(x, y, width, height, color, peakOffset = 0) {
+        ctx.fillStyle = color;
+        const steps = Math.floor(width / 8);
+        for (let i = 0; i <= steps; i++) {
+          const xPos = x + i * 8;
+          const t = i / steps;
+          let yPos;
+          if (peakOffset === 0) {
+            yPos = y - Math.sin(t * Math.PI) * height;
+          } else {
+            yPos = y - Math.sin(t * Math.PI) * height + Math.sin(t * Math.PI * 2) * peakOffset;
+          }
+          const blockHeight = Math.max(4, Math.floor((y - yPos) / 4) * 4);
+          for (let bh = 0; bh < blockHeight; bh += 4) {
+            ctx.fillRect(xPos, y - bh - 4, 7, 4);
+          }
+        }
+      }
+      
+      // Far mountain (darker)
+      drawMountain(50, h * 0.55, 250, 180, '#2a1a3a', 15);
+      drawMountain(280, h * 0.58, 220, 160, '#2e1e42', 10);
+      drawMountain(500, h * 0.52, 280, 200, '#32224a', 20);
+      drawMountain(780, h * 0.56, 240, 170, '#2a1a3a', 12);
+      
+      // Main mountain (lighter)
+      drawMountain(100, h * 0.65, 300, 220, '#3d2a5c', 25);
+      drawMountain(350, h * 0.6, 320, 240, '#4a3570', 30);
+      drawMountain(650, h * 0.62, 290, 210, '#3d2a5c', 20);
+      
+      // Snow caps (pixel style)
+      ctx.fillStyle = '#e8e8f0';
+      for (let i = 0; i < 60; i++) {
+        const x = 380 + (i % 12) * 8;
+        const y = h * 0.42 + Math.floor(i / 12) * 6;
+        if (Math.random() > 0.6) ctx.fillRect(x, y, 5, 4);
+      }
+      
+      // Ground / grass pixel
+      ctx.fillStyle = '#1a3a2a';
+      ctx.fillRect(0, h * 0.75, w, h * 0.25);
+      ctx.fillStyle = '#2a5a3a';
+      for (let i = 0; i < 200; i++) {
+        ctx.fillRect(i * 12, h * 0.75 + (Math.sin(i) * 4), 6, 8);
+      }
+      
+      // Pixel trees
+      ctx.fillStyle = '#2d6a4f';
+      for (let i = 0; i < 40; i++) {
+        const xTree = 30 + i * 35;
+        const yTree = h * 0.73;
+        ctx.fillRect(xTree, yTree - 25, 6, 25);
+        ctx.fillStyle = '#40916c';
+        ctx.fillRect(xTree - 4, yTree - 35, 14, 12);
+        ctx.fillStyle = '#2d6a4f';
+      }
+      
+      // Pixel clouds
+      ctx.fillStyle = 'rgba(200,200,230,0.7)';
+      for (let i = 0; i < 5; i++) {
+        const cloudX = 80 + i * 180;
+        const cloudY = 40 + (i % 2) * 30;
+        for (let px = 0; px < 50; px += 8) {
+          ctx.fillRect(cloudX + px, cloudY, 7, 6);
+          ctx.fillRect(cloudX + px + 4, cloudY - 6, 7, 6);
+        }
+      }
+    }
+    
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+    
+    // LOADING SCREEN
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      setTimeout(() => {
+        const loading = document.getElementById('loadingScreen');
+        const mainContent = document.getElementById('mainContent');
+        loading.style.opacity = '0';
+        loading.style.visibility = 'hidden';
+        mainContent.style.opacity = '1';
+        mainContent.style.transition = 'opacity 0.8s ease';
+      }, 1800);
+    });
+    
+    // THEME SWITCHER
+    const body = document.body;
+    document.getElementById('goldTheme').onclick = () => { body.className = 'theme-gold'; };
+    document.getElementById('cyanTheme').onclick = () => { body.className = 'theme-cyan'; };
+    document.getElementById('pinkTheme').onclick = () => { body.className = 'theme-pink'; };
+    
+    // MODAL INFO
+    const modal = document.getElementById('infoModal');
+    const infoBtn = document.getElementById('infoModalBtn');
+    const closeModal = document.getElementById('closeModal');
+    
+    infoBtn.onclick = () => {
+      modal.style.display = 'flex';
+    };
+    closeModal.onclick = () => {
+      modal.style.display = 'none';
+    };
+    window.onclick = (e) => {
+      if (e.target === modal) modal.style.display = 'none';
+    };
+    
+    // MUSIC AUTOPLAY
+    let audio = null;
+    let isPlaying = false;
+    let interactionHappened = false;
+    const musicDiv = document.getElementById('musicToggle');
+    const musicIcon = document.getElementById('musicIcon');
+    const musicStatus = document.getElementById('musicStatus');
+    
+    function initAndPlayAudio() {
+      if (audio && isPlaying) return;
+      if (!audio) {
+        audio = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+        audio.loop = true;
+        audio.volume = 0.25;
+      }
+      audio.play().then(() => {
+        isPlaying = true;
+        musicIcon.className = 'fas fa-pause';
+        musicStatus.innerText = 'Playing';
+      }).catch(e => console.log('Audio play error:', e));
+    }
+    
+    function handleFirstInteraction() {
+      if (interactionHappened) return;
+      interactionHappened = true;
+      initAndPlayAudio();
+      document.removeEventListener('click', handleFirstInteraction);
+      document.removeEventListener('touchstart', handleFirstInteraction);
+    }
+    
+    document.addEventListener('click', handleFirstInteraction);
+    document.addEventListener('touchstart', handleFirstInteraction);
+    
+    musicDiv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!audio) {
+        initAndPlayAudio();
+        return;
+      }
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+        musicIcon.className = 'fas fa-music';
+        musicStatus.innerText = 'Paused';
+      } else {
+        audio.play().then(() => {
+          isPlaying = true;
+          musicIcon.className = 'fas fa-pause';
+          musicStatus.innerText = 'Playing';
+        }).catch(e => console.log(e));
+      }
+    });
+  </script>
+</body>
+  </html>
